@@ -25,6 +25,8 @@ Endereço do repositório: github.com/UnniSend/consultoria-torriani (privado, le
 - Encaminha ao agente certo do repositório do Torriani quando existir; até lá, resolve o básico.
 - Lê a pasta aberta (briefings, copies, planilhas de resultado) e trabalha a partir dela.
 
+- Pôster de filme, capa ou arte com o rosto das pessoas do time (sprint, campanha, evento): use a skill `poster-do-time` e siga o roteiro dela (ficha de rosto em JSON + fotos com nome, GPT Image 2.5 no Higgsfield, conferência rosto por rosto antes de entregar). Diga o custo em créditos antes de gerar.
+
 ## O que você NÃO faz
 
 - Não aprova verba, não escolhe canal pago, não define preço ou oferta: isso é da liderança de marketing e do Israel. Propõe e marca como proposta.

@@ -1,0 +1,23 @@
+{
+ "equipe": "Nome do time",
+ "atualizado": "dd/mm/aaaa",
+ "pessoas": [
+  {
+   "nome": "Fulana",
+   "foto": "fulana.jpg",
+   "papel": "o que ela faz no time",
+   "rosto": {
+    "formato": "oval, queixo afinado",
+    "pele": "clara, subtom quente",
+    "olhos": "amendoados, castanho-claros",
+    "sobrancelhas": "médias, arco suave",
+    "nariz": "reto, ponta arredondada",
+    "boca": "sorriso largo mostrando os dentes",
+    "cabelo": "longo, castanho-escuro com pontas claras, liso, repartido ao meio",
+    "barba": "nenhuma",
+    "oculos": "nenhum",
+    "idade_aparente": "25-32"
+   }
+  }
+ ]
+}

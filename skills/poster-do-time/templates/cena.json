@@ -1,0 +1,24 @@
+{
+ "tipo": "pôster de filme blockbuster, vertical 2:3, fotografia cinematográfica realista (key art de estúdio, estilo Ocean's Eleven)",
+ "cor_marca": "SendFlow: preto com amarelo #FEDE05.",
+ "figurino": "smart casual escuro (preto, grafite, jeans)",
+ "composicao": "todos juntos num grupo único, rostos grandes e nítidos nos dois terços de cima, em três fileiras (descreva quem fica em cada fileira). Terço de baixo: o cenário da missão da semana (ex.: palco de live à noite com telão).",
+ "pessoas": [
+  {
+   "nome": "Fulana",
+   "missao": "segura um tablet com o quadro da sprint"
+  },
+  {
+   "nome": "Ciclano",
+   "missao": "escreve a copy com uma caneta tinteiro"
+  }
+ ],
+ "texto": {
+  "linha_topo": "MARKETING SENDFLOW APRESENTA",
+  "titulo": "SPRINT dd–dd/mm",
+  "subtitulo": "MISSÃO <código do projeto>",
+  "frase": "Uma frase curta da semana.",
+  "creditos": "NOMES  DO  TIME",
+  "rodape": "ENTREGA 1 dd/mm  •  ENTREGA 2 dd/mm"
+ }
+}

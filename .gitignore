@@ -62,6 +62,7 @@ plugins/*
 !plugins/unnisend_agentes/
 !plugins/unnisend_torriani/
 
-# skills: so a do Jose e versionada
+# skills: so as da empresa sao versionadas (a do Jose e a do Ryan)
 skills/*
 !skills/transcricao-vibe/
+!skills/poster-do-time/

@@ -57,6 +57,10 @@ Alterações feitas direto no `config.yaml` do perfil voltam ao padrão na próx
 
 O perfil traz a skill `transcricao-vibe`, feita pelo José Augusto: transcreve reunião gravada, áudio de WhatsApp ou vídeo na própria máquina, sem mandar nada para fora, e entrega o texto com minutagem (SRT). Para usar, é preciso instalar o programa `vibe` (https://github.com/thewh1teagle/vibe/releases/latest) e o `ffmpeg`, e baixar o modelo de voz (1,6 GB) uma vez; o próprio Hermes guia a instalação quando você pedir para transcrever algo. Com placa de vídeo, uma hora de reunião leva uns 5 minutos; sem placa, pode levar de 30 minutos a 1 hora.
 
+## Pôster do time com os rostos de verdade (skill do Ryan)
+
+A skill `poster-do-time` faz pôster de filme, capa ou arte com as pessoas do time reconhecíveis: você junta uma foto de cada pessoa e o assunto (planning do Notion, transcrição), o Ryan escreve a ficha de rosto de cada um, gera no GPT Image 2.5 (Higgsfield, conta da empresa), confere rosto por rosto e corrige quem saiu diferente. As fotos ficam no seu computador, nunca neste repositório. Cada imagem custa 7 créditos do Higgsfield, e um pôster de 8 pessoas costuma levar de 1 a 3 rodadas. Peça ao Ryan: "faz o pôster da sprint com o time".
+
 ## Memória da empresa
 
 Além da memória individual (no seu computador), o Hermes lembra fatos compartilhados da sua área e da empresa. Isso passa pelo porteiro de memória da UnniSend (https://memoria.unnichat.com.br), que reconhece você pela sua chave pessoal do OmniRoute e descobre a sua área no Notion da UnniSend (cadastro de membros): você só vê a memória da sua área e a geral. Quem é de Gestão ou Liderança vê todas as áreas. A chave administrativa da memória fica no servidor; no seu computador existe apenas a sua chave.
