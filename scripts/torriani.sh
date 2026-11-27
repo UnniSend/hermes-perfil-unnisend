@@ -164,7 +164,8 @@ N_SKILLS="$(ls "$SKILLS_DIR" | wc -l | tr -d ' ')"
 # 4) Hermes dentro do kit, negócio fixado
 export UNNISEND_TORRIANI_NEGOCIO="$NEG"
 export UNNISEND_TORRIANI_REPO="$REPO_DIR"
-export UNNISEND_AGENTE="${UNNISEND_AGENTE:-ryan}"
+# Sem personagem por padrão (0.6.0, decisão do Israel em 26/11): o kit abre no assistente da empresa. Quem quiser
+# um agente chama /ryan, /michael... na conversa, ou abre com UNNISEND_AGENTE=ryan torriani send.
 # buscar-arquivo.sh (deste perfil) no PATH da sessão: o assistente baixa do GitHub só o arquivo que for usar
 chmod +x "$P/scripts/buscar-arquivo.sh" 2>/dev/null || true
 export PATH="$P/scripts:$PATH"

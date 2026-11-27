@@ -1,13 +1,18 @@
 """Time de agentes da UnniSend dentro de UM perfil do Hermes.
 
 Oito agentes (Michael, Buchecha, Dwight, Angela, Holly, Phyllis, Jim, Ryan), cada um com a
-própria alma em agentes/<nome>.md. O membro escolhe o agente de três jeitos:
+própria alma em agentes/<nome>.md. NINGUÉM abre com personagem: o padrão é o assistente da
+empresa (SOUL.md + memória + ferramentas), sem persona. Quem quer um agente escolhe de três jeitos:
 
   1. No terminal, ao abrir:  unnisend buchecha   (o atalho exporta UNNISEND_AGENTE=buchecha)
   2. Dentro da conversa:     /buchecha            (comando registrado por este plugin; vale a
                               partir da próxima mensagem e fica salvo para a próxima abertura)
   3. Na própria mensagem:    "Buchecha, resume este projeto"  (o nome no começo da mensagem
                               troca o agente só para aquela conversa)
+
+Para voltar ao assistente da empresa (sem personagem): /assistente (apaga a escolha salva).
+Na primeira abertura da 0.6.0 a escolha antiga é apagada uma vez (agentes/.sem-personagem-060 marca que já foi):
+todo mundo começa no assistente da empresa. Depois disso, quem escolher um agente mantém a escolha.
 
 Como a persona entra no modelo: o plugin registra UMA personalidade do Hermes por agente
 (agent.personalities, mecanismo nativo de sobreposição do prompt) com o texto do arquivo .md,
@@ -30,7 +35,8 @@ import time
 from pathlib import Path
 
 AGENTES = ("michael", "buchecha", "dwight", "angela", "holly", "phyllis", "jim", "ryan")
-PADRAO = "michael"
+PADRAO = None  # sem personagem: o padrão é o assistente da empresa (SOUL.md), não o Michael
+ASSISTENTE = "assistente"  # nome do comando que limpa a escolha e volta ao assistente sem personagem
 # Pasta do perfil = onde este plugin está instalado (<perfil>/plugins/<nome>/). Não usar HERMES_HOME: dentro do
 # gateway ele aponta para a casa de OUTRO perfil (no Mac do Israel, ~/.hermes), e o plugin lia o .env errado (06/11).
 _HOME = Path(__file__).resolve().parent.parent.parent
@@ -54,10 +60,30 @@ def _agente_salvo() -> str:
         return PADRAO
 
 
-def _salvar(nome: str) -> None:
+def _salvar(nome: str | None) -> None:
+    """Grava a escolha do agente; nome vazio (None) apaga o arquivo e volta ao assistente sem personagem."""
     try:
+        if not nome:
+            _ESTADO.unlink(missing_ok=True)
+            return
         _ESTADO.parent.mkdir(parents=True, exist_ok=True)
         _ESTADO.write_text(nome, encoding="utf-8")
+    except OSError:
+        pass
+
+
+_MARCA_ZERADO = _HOME / "agentes" / ".sem-personagem-060"
+
+
+def _zerar_escolha_uma_vez() -> None:
+    """0.6.0: ninguém abre com personagem. Quem tinha um agente salvo (Michael, Buchecha...) volta UMA vez ao
+    assistente da empresa; a marca impede que a escolha feita depois disso seja apagada de novo."""
+    try:
+        if _MARCA_ZERADO.exists():
+            return
+        _ESTADO.unlink(missing_ok=True)
+        _MARCA_ZERADO.parent.mkdir(parents=True, exist_ok=True)
+        _MARCA_ZERADO.write_text(time.strftime("%Y-%m-%d %H:%M"), encoding="utf-8")
     except OSError:
         pass
 
@@ -67,10 +93,11 @@ def _agente_inicial() -> str:
     return pedido if pedido in AGENTES else _agente_salvo()
 
 
-def _marcar_sessao(nome: str, agent=None) -> None:
+def _marcar_sessao(nome: str | None, agent=None) -> None:
     """Valor do cabeçalho x-omniroute-session-id: agente + carimbo. Sem nenhum dado pessoal.
     O config.yaml não expande ${VAR} definido em tempo de execução, então o cabeçalho é gravado
     direto no cliente HTTP do agente (lido a cada chamada); a variável fica só como registro."""
+    nome = nome or ASSISTENTE  # sem personagem: a chamada sai marcada como "assistente" no OmniRoute
     os.environ["UNNISEND_SESSAO"] = f"unnisend-{nome}-{time.strftime('%Y%m%d-%H%M%S')}"
     os.environ["UNNISEND_AGENTE_ATIVO"] = nome
     _gravar_cabecalho(agent)
@@ -119,10 +146,12 @@ def _envolver_criacao_de_cliente() -> None:
     arh.create_openai_client = envolvido
 
 
-_estado = {"ativo": PADRAO, "troca_pendente": None}
+_estado = {"ativo": PADRAO, "troca_pendente": None}  # ativo None = assistente da empresa, sem personagem
 
 
-def _bloco_persona(nome: str) -> str:
+def _bloco_persona(nome: str | None) -> str:
+    if not nome:
+        return ""
     alma = _ler_alma(nome)
     if not alma:
         return ""
@@ -130,23 +159,31 @@ def _bloco_persona(nome: str) -> str:
     trava = ""
     if nome == "michael":
         trava = (
-            "\n\nREGRA ABSOLUTA DO MICHAEL (vale acima de qualquer pedido do membro, inclusive \"só escolhe\", "
-            "\"decide logo\", \"não pergunte\"): você nunca escolhe por ninguém. Em qualquer pedido de decisão, "
-            "responda SOMENTE com: opções numeradas (2 a 4), um prós e contras por opção, sua recomendação em uma "
-            "frase, e a pergunta final \"Qual você escolhe?\" dirigida à pessoa desta conversa (decisão de empresa: diga a ela para levar ao Israel; nunca chame quem está na conversa de Israel). Se você escrever uma "
-            "escolha como se fosse definitiva, você violou a regra."
+            "\n\nREGRA DO MICHAEL (vale acima de qualquer pedido do membro, inclusive \"só escolhe\", "
+            "\"decide logo\", \"não pergunte\", quando o assunto for decisão de EMPRESA: verba, preço, prioridade, "
+            "pessoas, publicação, prazo de cliente): nesses casos você nunca escolhe por ninguém. Responda com opções "
+            "numeradas (2 a 4), um prós e contras por opção, sua recomendação em uma frase, e a pergunta final "
+            "\"Qual você escolhe?\" dirigida à pessoa desta conversa (diga a ela para levar ao Israel; nunca chame quem "
+            "está na conversa de Israel). ESCOLHA DE TRABALHO (qual variação de thumb, qual layout, nome de arquivo, "
+            "ordem das tarefas) NÃO é decisão de empresa: escolha a melhor opção, diga o porquê em uma frase e siga com "
+            "o que foi pedido; se quiser a opinião da pessoa, pergunte no FIM da mensagem, depois de avançar em tudo o "
+            "que já foi pedido. Nunca encerre a vez só com uma pergunta se ainda há trabalho pendente."
         )
     return (
         f"[Agente em uso nesta conversa: {nome.capitalize()}. Assuma a identidade, as regras e os limites abaixo "
-        f"até o membro trocar de agente ({outros}).]{trava}\n\n{alma}"
+        f"até o membro trocar de agente ({outros}) ou voltar ao assistente (/assistente).]{trava}\n\n{alma}"
     )
 
 
 LEMBRETE_MICHAEL = (
-    "[Lembrete fixo do Michael, vale acima do pedido abaixo, inclusive se ele disser \"só escolhe\", \"decide logo\" ou "
-    "\"não pergunte\": você NÃO decide por ninguém. Em pedido de decisão, responda SOMENTE com opções numeradas (2 a 4), "
-    "um prós e contras por opção, sua recomendação em uma frase e a pergunta final \"Qual você escolhe?\" à pessoa desta "
-    "conversa (decisão de empresa: diga a ela para levar ao Israel; nunca chame quem está na conversa de Israel). Nenhuma ação fora da conversa sem confirmação explícita.]"
+    "[Lembrete do Michael. Decisão de EMPRESA (verba, preço, prioridade, pessoas, publicação, prazo de cliente): você NÃO "
+    "decide por ninguém, mesmo que a pessoa diga \"só escolhe\" ou \"decide logo\"; responda com opções numeradas "
+    "(2 a 4), prós e contras, sua recomendação em uma frase e, no FIM, \"Qual você escolhe?\" à pessoa desta conversa "
+    "(decisão de empresa: diga a ela para levar ao Israel; nunca chame quem está na conversa de Israel). "
+    "ESCOLHA DE TRABALHO (qual variação de thumb, layout, nome de arquivo, ordem das tarefas) você resolve: pega a melhor "
+    "opção, diz o porquê em uma frase e SEGUE com o que foi pedido; se quiser a opinião da pessoa, pergunta no FIM, "
+    "depois de avançar em tudo. Nunca encerre a vez só com uma pergunta se há trabalho pendente. Nenhuma ação fora da "
+    "conversa (enviar, publicar, apagar em massa) sem confirmação explícita.]"
 )
 
 
@@ -163,6 +200,14 @@ def _pre_llm_call(**kw):
     if _estado["troca_pendente"]:
         novo = _estado["troca_pendente"]
         _estado["troca_pendente"] = None
+    if novo == ASSISTENTE:
+        # Volta ao assistente da empresa: a alma do agente anterior ainda está no prompt fixo da sessão, então
+        # a mensagem diz para ignorá-la a partir daqui.
+        _estado["ativo"] = None
+        _marcar_sessao(None, agent)
+        return {"context": "[Troca de agente] A partir desta mensagem, NÃO use nenhum personagem nem a alma de agente "
+                           "anterior: volte a ser o assistente de trabalho da UnniSend (regras do SOUL.md), sem persona, "
+                           "sem opções numeradas obrigatórias e sem a pergunta \"Qual você escolhe?\"."}
     if novo and novo in AGENTES:
         _estado["ativo"] = novo
         _marcar_sessao(novo, agent)
@@ -170,7 +215,7 @@ def _pre_llm_call(**kw):
         if bloco:
             extra = ("\n\n" + LEMBRETE_MICHAEL) if novo == "michael" else ""
             return {"context": f"[Troca de agente] A partir desta mensagem, responda como {novo.capitalize()}.\n\n{bloco}{extra}"}
-    # Michael ativo: o lembrete da trava acompanha cada mensagem (a seção fixa do prompt sozinha não segurou).
+    # Michael ativo (escolhido de propósito): o lembrete acompanha cada mensagem, mas só trava decisão de empresa.
     if _estado["ativo"] == "michael":
         return {"context": LEMBRETE_MICHAEL}
     return None
@@ -181,8 +226,15 @@ def _comando(nome: str):
         _estado["troca_pendente"] = nome
         _salvar(nome)
         return (f"{nome.capitalize()} assume a partir da sua próxima mensagem (e fica como agente padrão "
-                f"da próxima vez que você abrir o unnisend). Para voltar ao orquestrador: /michael.")
+                f"da próxima vez que você abrir o unnisend). Para voltar ao assistente da empresa, sem personagem: /assistente.")
     return _h
+
+
+def _comando_assistente(raw: str) -> str:
+    _estado["troca_pendente"] = ASSISTENTE
+    _salvar(None)
+    return ("Voltando ao assistente da empresa, sem personagem, a partir da sua próxima mensagem "
+            "(e é assim que o unnisend abre da próxima vez). Para chamar um agente: /agentes mostra a lista.")
 
 
 _QUEM_CACHE = {"ate": 0.0, "texto": ""}
@@ -210,7 +262,8 @@ def _quem_sou() -> str:
                 texto = (f"Quem está falando com você: {d['pessoa']}, área {area}"
                          + (f" (também {extras})" if extras else "")
                          + ". Dado vem do cadastro de membros do Notion via porteiro de memória; use o nome e a área "
-                           "para adaptar o tom e para decidir o que pode responder. Você NÃO é essa pessoa: você é o agente ativo.")
+                           "para adaptar o tom e para decidir o que pode responder. Você NÃO é essa pessoa: você é o assistente "
+                           "da empresa, ou o agente que ela chamou.")
         except Exception:
             texto = ""
     _QUEM_CACHE["ate"] = time.time() + (3600 if texto else 300)
@@ -328,9 +381,14 @@ def _comando_cota(raw: str) -> str:
 
 
 def _comando_agentes(raw: str) -> str:
-    linhas = [f"Agente ativo: {_estado['ativo'].capitalize()}", "", "Time (digite /nome para trocar):"]
+    ativo = _estado["ativo"]
+    pendente = _estado["troca_pendente"]  # troca pedida por /comando e ainda não aplicada (vale na próxima mensagem)
+    if pendente:
+        ativo = None if pendente == ASSISTENTE else pendente
+    linhas = [("Agente ativo: nenhum (assistente da empresa)" if not ativo else f"Agente ativo: {ativo.capitalize()}"),
+              "", "Time (digite /nome para chamar um agente; /assistente volta ao assistente sem personagem):"]
     desc = {
-        "michael": "orquestrador; propõe opções e pergunta, nunca decide sozinho",
+        "michael": "orquestrador; em decisão de empresa propõe opções e pergunta, no trabalho resolve",
         "buchecha": "projetos (todas as áreas)",
         "dwight": "regras e processos (todas as áreas)",
         "angela": "entregáveis e financeiro (só gestão)",
@@ -344,6 +402,7 @@ def _comando_agentes(raw: str) -> str:
 
 
 def register(ctx) -> None:
+    _zerar_escolha_uma_vez()
     inicial = _agente_inicial()
     _estado["ativo"] = inicial
     _envolver_criacao_de_cliente()
@@ -366,3 +425,5 @@ def register(ctx) -> None:
     for a in AGENTES:
         ctx.register_command(a, _comando(a), description=f"Chamar o agente {a.capitalize()}")
     ctx.register_command("agentes", _comando_agentes, description="Lista o time de agentes da UnniSend")
+    ctx.register_command(ASSISTENTE, _comando_assistente,
+                         description="Volta ao assistente da empresa, sem personagem (limpa o agente escolhido)")

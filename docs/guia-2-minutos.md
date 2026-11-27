@@ -18,6 +18,8 @@ Ele trabalha na pasta em que você abriu o programa. Abra na pasta do projeto e 
 |---|---|
 | `/me-guia` | Mostra o que você pode pedir (os especialistas da sua área) |
 | `/eu` | Confirma quem ele acha que você é (nome e área) |
+| `/agentes` | Lista o time de agentes e mostra qual está ativo. Por padrão você abre sem agente: é o assistente da empresa |
+| `/assistente` | Volta ao assistente da empresa, sem personagem |
 | `/cota` | Quanto falta do seu limite de IA hoje e na semana |
 | `/model` | Troca o modelo. `unnisend/sonnet` é o padrão (bom e barato); `unnisend/opus` para tarefas difíceis |
 | `/new` | Começa uma conversa nova (faça isso ao trocar de assunto) |

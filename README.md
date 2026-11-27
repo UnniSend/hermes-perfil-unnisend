@@ -86,17 +86,18 @@ O repositório é só leitura a partir do seu computador: as entregas ficam em `
 
 ## Agentes do time
 
-Dentro do mesmo perfil há um time de agentes, cada um com uma função. Você escolhe de três jeitos:
+Dentro do mesmo perfil há um time de agentes, cada um com uma função. Por padrão você abre **sem agente**: é o assistente da empresa (regras do SOUL.md, memória da empresa e ferramentas), sem personagem. Quem quer um agente escolhe de três jeitos:
 
     unnisend buchecha           abre direto com o Buchecha
     /buchecha                   troca de agente dentro da conversa (vale a partir da próxima mensagem)
     "Buchecha, resume isto"     o nome no começo da mensagem troca só para aquela conversa
 
-    /agentes                    lista o time
+    /agentes                    lista o time e mostra qual está ativo ("nenhum" = assistente da empresa)
+    /assistente                 volta ao assistente da empresa, sem personagem (apaga a escolha guardada)
 
 | Agente   | Função                                   | Para quem                     |
 | -------- | ---------------------------------------- | ----------------------------- |
-| Michael  | Orquestrador: entende o pedido, organiza o caminho e aciona o especialista. Nunca decide sozinho: propõe opções e pergunta ao Israel. | Todos (padrão ao abrir) |
+| Michael  | Orquestrador: entende o pedido, organiza o caminho e aciona o especialista. Decisão de empresa (verba, preço, prioridade, pessoas, publicação) ele não toma: propõe opções e manda levar ao Israel. Escolha de trabalho (qual variação, qual layout) ele resolve e segue. | Todos (só quando você chama com /michael) |
 | Buchecha | Projetos: status, risco, próximo passo, dono | Todos |
 | Dwight   | Regras e processos da empresa             | Todos |
 | Phyllis  | Eventos: briefing e abertura de projetos de evento | Marketing |

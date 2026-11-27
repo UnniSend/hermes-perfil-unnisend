@@ -7,6 +7,10 @@ model:
   api_mode: anthropic_messages
   default: unnisend/sonnet
   key_env: UNNISEND_OMNIROUTE_KEY
+  # Todos os modelos do perfil sao Claude (ou auto/best-vision) e enxergam imagem. Sem esta marca o Hermes nao
+  # sabe disso pelos apelidos unnisend/*, copy/*, designer/* e troca a imagem por uma descricao em texto feita
+  # por outro modelo antes de chegar ao Claude (inclusive o print colado na web).
+  supports_vision: true
 custom_providers:
 - name: OmniRoute UnniSend
   base_url: https://omniroute.unnichat.com.br/v1
@@ -51,6 +55,11 @@ agent:
   # Esforço de raciocínio alto, como o Claude Code manda (output_config.effort high). Custa mais tokens de
   # saída em tarefa difícil; em pergunta simples o modelo pensa pouco mesmo assim.
   reasoning_effort: high
+  # Imagem anexada ou colada vai direto ao modelo principal (decisão do Israel, 26/11). No padrão (auto), como o
+  # perfil define auxiliary.vision, cada imagem era descrita antes por outro modelo (Desktop do Daniel: 298
+  # descrições numa semana, metade acima de 41 s, várias em chinês) e o Claude recebia só o texto.
+  # auxiliary.vision fica como reserva para quando a imagem não puder ir inteira.
+  image_input_mode: native
 memory:
   memory_enabled: true
   user_profile_enabled: true
@@ -77,8 +86,12 @@ terminal:
   # Kit do Torriani (imagem): a chave do OpenRouter viaja da shell que abriu o kit com o nome neutro
   # UNNISEND_IMAGEM_OR (nomes com KEY/TOKEN não atravessam para o gateway) e o shell-init do perfil
   # a traduz para OPENROUTER_API_KEY só dentro dos comandos de terminal da sessão.
+  # O negócio e a pasta do kit (exportados por `torriani send|unni`) também precisam atravessar: o chat roda no
+  # gateway, que não tem o ambiente do terminal; o plugin unnisend_torriani lê os dois da conversa.
   client_env_passthrough:
     - UNNISEND_IMAGEM_OR
+    - UNNISEND_TORRIANI_NEGOCIO
+    - UNNISEND_TORRIANI_REPO
   shell_init_files:
     - ~/.hermes/profiles/unnisend/scripts/shell-init.sh
     - ${LOCALAPPDATA}/hermes/profiles/unnisend/scripts/shell-init.sh
@@ -103,6 +116,48 @@ quick_commands:
     target: /model designer/economico
     description: 'Design: custo-benefício (Sonnet 5.5)'
 
+# Lista de tarefas visível ao modelo em todos os agentes. No Hermes o todo_list vem escondido atrás do
+# tool_search (tools.tool_search.defer); o piloto mostrou 0 usos em 7 dias de trabalho do Daniel. Uma lista
+# explícita SUBSTITUI a padrão inteira: esta é a padrão do Hermes 0.23.4 (hermes_cli/config_defaults.py)
+# sem o todo_list. Se uma versão nova do Hermes acrescentar ferramentas à lista padrão, copie-as para cá.
+tools:
+  tool_search:
+    defer:
+      - computer_use
+      - session_search
+      - image_generate
+      - process_manage
+      - cronjob_manage
+      - browser_vault
+      - text_to_speech
+      - manage_connections
+      - drive_preview
+      - gui_tour
+      - desktop_preview
+      - annotate_preview
+      - manage_catalog
+      - show_tip
+      - desktop_project
+      - close_terminal
+      - set_theme
+      - read_terminal
+      - read_window_below
+      - focus_pane
+
+# Aprovações: o trabalho comum não espera clique; o arriscado continua pedindo.
+# - mode smart (padrão do Hermes, mantido): comando sinalizado como perigoso passa por uma checagem automática antes
+#   de chegar à pessoa. Nunca usar mode off nem yolo.
+# - command_allowlist: as três categorias que o detector do Hermes sinaliza em TODO script Python/shell de trabalho
+#   (heredoc e -c). No piloto do Daniel foram 313 de 610 comandos em 7 dias; 5 esperaram clique e 4 expiraram em
+#   300 s (agente parado). Liberadas aqui. Continuam sinalizados e pedem a pessoa: apagar (rm -rf), curl | sh,
+#   osascript, git push --force, DROP, baixar e rodar arquivo.
+approvals:
+  mode: smart
+command_allowlist:
+  - script execution via heredoc
+  - script execution via -e/-c flag
+  - shell execution via heredoc
+
 # Tela: modo foco por padrão (só pedido e resposta; /focus off mostra o andamento das ferramentas).
 # A escolha da pessoa é preservada pelo plugin unnisend_atualiza quando o perfil atualiza.
 display:
@@ -116,4 +171,15 @@ mcp_servers:
     headers:
       Authorization: Bearer ${UNNISEND_OMNIROUTE_KEY}
     connect_timeout: 60
+    timeout: 300
+  # Canva pessoal (MCP oficial, login da propria pessoa). Vem DESLIGADO para todo mundo: quem nao usa nunca ve
+  # pedido de login. Para ligar, uma vez no terminal:  hermes -p unnisend mcp login canva   (abre o navegador; aprove
+  # com a SUA conta do Canva) e feche/abra o Hermes. O login fica em mcp-tokens/ do perfil, que a atualizacao nao
+  # toca; o plugin unnisend_atualiza religa o canva sozinho sempre que encontra esse login. Desligar de vez:
+  # hermes -p unnisend mcp remove canva
+  canva:
+    url: https://mcp.canva.com/mcp
+    auth: oauth
+    enabled: false
+    connect_timeout: 90
     timeout: 300
