@@ -84,6 +84,8 @@ O comando pede ao porteiro da empresa a chave de leitura do repositório (só su
 
 O repositório é só leitura a partir do seu computador: as entregas ficam em `outputs/<negócio>/` na sua máquina e nada sobe para o GitHub daqui. Se um script do kit der erro, mande a mensagem para o Israel: é o Torriani quem corrige no repositório dele.
 
+Dentro do kit, o assistente lê os arquivos em lotes (antes era um por vez), chama o especialista do kit quando a tarefa pede e responde em português do dia a dia: primeiro a peça ou a pergunta que falta, sem os códigos internos do kit. Se faltar informação, ele faz no máximo 3 perguntas, cada uma com um exemplo de resposta.
+
 ## Agentes do time
 
 Dentro do mesmo perfil há um time de agentes, cada um com uma função. Por padrão você abre **sem agente**: é o assistente da empresa (regras do SOUL.md, memória da empresa e ferramentas), sem personagem. Quem quer um agente escolhe de três jeitos:

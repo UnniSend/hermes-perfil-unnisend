@@ -144,14 +144,43 @@ def _secao(info=None) -> str:
     )
 
 
+def _secao_trabalho(info=None) -> str:
+    """Segundo bloco do prompt (só dentro do kit): como trabalhar e falar. Separado do primeiro para cada um caber no
+    limite de 2.000 caracteres por bloco que versões antigas do Hermes aceitam."""
+    return _COMO_TRABALHAR if _kit() is not None else ""
+
+
+# Como o agente trabalha e fala dentro do kit (Israel, 30/11/2026). O contrato do Torriani continua mandando no QUE
+# pode ser feito; isto só muda o jeito: menos idas e voltas ao modelo e resposta em português do dia a dia.
+# Medido na web (perfil israel, pedido da Déia de 25/11): antes 122 s e 16 passos; com este bloco, 56 s e 12 passos.
+# Antes as respostas vinham cheias de termos internos ("READY_FOR_SPECIALIST", "Regra 0", "preparado_inativo"),
+# que o Hugo e a Ari não entenderam.
+_COMO_TRABALHAR = (
+    "# Como trabalhar e falar neste kit\n"
+    "Leitura: quando precisar de vários arquivos, leia todos de uma vez, num único comando de terminal "
+    "(`for f in a.md b.md; do echo \"=== $f\"; cat \"$f\"; done`) ou em leituras pedidas juntas, nunca um arquivo por vez. "
+    "Comandos curtos, um passo de leitura ou um script do kit por vez. "
+    "Para criar ou editar arquivo use write_file ou patch, nunca sed -i nem script escrito dentro do comando. "
+    "Quando o kit pedir para acionar o especialista, este ambiente consegue: use delegate_task com o pedido da pessoa, o negócio, "
+    "os arquivos do especialista e da task e o destino em outputs/; você revisa o que voltar.\n"
+    "Resposta: português simples, como um colega do marketing. Primeiro a peça pronta ou a pergunta que falta. "
+    "Fora do cabeçalho que o contrato exige, nenhum termo interno do kit: nada de nome de arquivo, script, status, validador, "
+    "rota, squad, chief, task, especialista nominal, \"preservado, revisar\", PASS, BLOCKED, Regra 0 ou contagem de fontes. "
+    "Ressalva só quando a pessoa precisa agir, dita como pedido simples (ex.: \"confirma se essa descrição do SendFlow ainda vale\"). "
+    "Faltou informação: até 3 perguntas curtas, numeradas, cada uma com um exemplo de resposta."
+)
+
+
 def register(ctx) -> None:
     try:
-        # Calculada a cada conversa nova: o negócio é da conversa (terminal) ou do perfil (.env), não do processo.
+        # Calculadas a cada conversa nova: o negócio é da conversa (terminal) ou do perfil (.env), não do processo.
         ctx.register_system_prompt_section("unnisend.torriani", _secao, position="after_memory", max_chars=2000)
+        ctx.register_system_prompt_section("unnisend.torriani-trabalho", _secao_trabalho, position="after_memory", max_chars=2000)
     except TypeError:  # Hermes antigo, que só aceita texto pronto: decide agora, como antes
-        texto = _secao()
-        if texto:
-            ctx.register_system_prompt_section("unnisend.torriani", texto, position="after_memory", max_chars=2000)
+        for nome, funcao in (("unnisend.torriani", _secao), ("unnisend.torriani-trabalho", _secao_trabalho)):
+            texto = funcao()
+            if texto:
+                ctx.register_system_prompt_section(nome, texto, position="after_memory", max_chars=2000)
     # Sempre registrado: no gateway o negócio só aparece na conversa, não na hora em que o plugin carrega.
     # Fora do kit, /torriani explica como abrir.
     ctx.register_command("torriani", _comando_torriani, description="Kit do Torriani: negócio fixado, versão e comandos disponíveis")
